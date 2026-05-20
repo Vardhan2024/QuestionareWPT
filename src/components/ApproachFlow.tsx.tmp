@@ -1,0 +1,181 @@
+import { useEffect, useId, useState } from "react";
+import type { CSSProperties } from "react";
+import type { ForkWorkflow, Workflow } from "../types/workflow";
+
+type Props = {
+  flow: Workflow;
+  accent?: string;
+};
+
+function FlowArrow({ vertical = false }: { vertical?: boolean }) {
+  return (
+    <span
+      className={`workflow-flow__arrow${vertical ? " workflow-flow__arrow--down" : ""}`}
+      aria-hidden="true"
+    >
+      →
+    </span>
+  );
+}
+
+function FlowPill({ label }: { label: string }) {
+  return (
+    <span className="workflow-flow__pill" title={label}>
+      {label}
+    </span>
+  );
+}
+
+function LinearPills({ steps }: { steps: string[] }) {
+  return (
+    <motion className="workflow-flow__chain" aria-label="Solution flow steps">
+      {steps.map((label, i) => (
+        <span key={`${i}-${label}`} className="workflow-flow__chain-item">
+          <FlowPill label={label} />
+          {i < steps.length - 1 && <FlowArrow />}
+        </span>
+      ))}
+    </motion>
+  );
+}
+
+function ForkPills({ flow }: { flow: ForkWorkflow }) {
+  return (
+    <div className="workflow-flow__fork" aria-label="Solution flow with branch">
+      {flow.head.length > 0 && <LinearPills steps={flow.head} />}
+
+      <div className="workflow-flow__branch">
+        <p className="workflow-flow__branch-question">{flow.decision}</p>
+        <motion className="workflow-flow__branch-paths">
+          {flow.paths.map((path) => (
+            <div key={path.label} className="workflow-flow__branch-path">
+              <span className="workflow-flow__branch-label">{path.label}</span>
+              <LinearPills steps={path.steps} />
+            </motion>
+          ))}
+        </motion>
+      </motion>
+
+      {flow.tail.length > 0 && (
+        <>
+          <FlowArrow vertical />
+          <LinearPills steps={flow.tail} />
+        </>
+      )}
+    </motion>
+  );
+}
+
+function TimelineStep({ label, isLast }: { label: string; isLast: boolean }) {
+  return (
+    <li className="workflow-timeline__item">
+      <div className="workflow-timeline__rail" aria-hidden="true">
+        <span className="workflow-timeline__dot" />
+        {!isLast && <span className="workflow-timeline__line" />}
+      </motion>
+      <p className="workflow-timeline__label">{label}</p>
+    </li>
+  );
+}
+
+function LinearTimeline({ steps }: { steps: string[] }) {
+  return (
+    <ol className="workflow-timeline" aria-label="Solution flowchart">
+      {steps.map((label, i) => (
+        <TimelineStep key={`${i}-${label}`} label={label} isLast={i === steps.length - 1} />
+      ))}
+    </ol>
+  );
+}
+
+function ForkTimeline({ flow }: { flow: ForkWorkflow }) {
+  return (
+    <div className="workflow-timeline-fork" aria-label="Solution flowchart with branch">
+      {flow.head.length > 0 && <LinearTimeline steps={flow.head} />}
+
+      <div className="workflow-timeline__decision">
+        <span className="workflow-timeline__decision-icon" aria-hidden="true">
+          ?
+        </span>
+        <p>{flow.decision}</p>
+      </motion>
+
+      <motion className="workflow-timeline__paths">
+        {flow.paths.map((path) => (
+          <div key={path.label} className="workflow-timeline__path">
+            <p className="workflow-timeline__path-name">{path.label}</p>
+            <LinearTimeline steps={path.steps} />
+          </motion>
+        ))}
+      </motion>
+
+      {flow.tail.length > 0 && (
+        <>
+          <p className="workflow-timeline__merge" aria-hidden="true">
+            Then
+          </p>
+          <LinearTimeline steps={flow.tail} />
+        </>
+      )}
+    </motion>
+  );
+}
+
+export function ApproachFlow({ flow, accent }: Props) {
+  const [showChart, setShowChart] = useState(false);
+  const panelId = useId();
+  const style = accent ? ({ "--flow-accent": accent } as CSSProperties) : undefined;
+
+  useEffect(() => {
+    setShowChart(false);
+  }, [flow]);
+
+  const toggle = () => setShowChart((v) => !v);
+
+  return (
+    <div className="workflow-flow" style={style}>
+      <p className="workflow-flow__heading">Solution flow</p>
+
+      <div
+        className={`workflow-flip${showChart ? " workflow-flip--chart" : ""}`}
+        id={panelId}
+      >
+        <div className="workflow-flip__inner">
+          <div className="workflow-flip__face workflow-flip__face--front">
+            {flow.type === "linear" ? (
+              <LinearPills steps={flow.steps} />
+            ) : (
+              <ForkPills flow={flow} />
+            )}
+            <button
+              type="button"
+              className="workflow-flip__toggle btn btn--outline"
+              onClick={toggle}
+              aria-expanded={showChart}
+              aria-controls={panelId}
+            >
+              View flowchart
+            </button>
+          </motion>
+
+          <div className="workflow-flip__face workflow-flip__face--back">
+            {flow.type === "linear" ? (
+              <LinearTimeline steps={flow.steps} />
+            ) : (
+              <ForkTimeline flow={flow} />
+            )}
+            <button
+              type="button"
+              className="workflow-flip__toggle btn btn--outline"
+              onClick={toggle}
+              aria-expanded={showChart}
+              aria-controls={panelId}
+            >
+              View steps
+            </button>
+          </motion>
+        </motion>
+      </motion>
+    </motion>
+  );
+}
